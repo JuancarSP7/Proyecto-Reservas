@@ -34,12 +34,12 @@
 	      version    → versión actual. SNAPSHOT = "en desarrollo, todavía no es definitiva"
 	-->
 	<groupId>com.portfolio</groupId>
-	<artifactId>aplicacion-reservas</artifactId>
+	<artifactId>servicio-usuarios</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 
 	<!-- Nombre y descripción legibles del proyecto -->
-	<name>aplicacion-reservas</name>
-	<description>Aplicación de reservas de actividades deportivas con Spring Boot</description>
+	<name>servicio-usuarios</name>
+	<description>Microservicio de usuarios: registro, login y roles</description>
 
 	<!--
 	    PROPIEDADES: variables que se usan en el resto del POM.
@@ -69,7 +69,7 @@
 		<!--
 		    Spring Web MVC: para crear la API REST.
 		    Incluye los @RestController, la conversión a JSON (Jackson)
-		    y el servidor Tomcat integrado (el que arranca en el puerto 8080).
+		    y el servidor Tomcat integrado (arranca en el puerto de server.port; en este servicio, el 8081).
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -199,7 +199,7 @@
 			<!--
 			    Plugin de Spring Boot:
 			      · "mvnw package" genera un .jar EJECUTABLE con todo dentro
-			        (se arranca con: java -jar aplicacion-reservas.jar).
+			        (se arranca con: java -jar servicio-usuarios-0.0.1-SNAPSHOT.jar).
 			        Es el que meteremos en Docker.
 			      · permite arrancar la app con "mvnw spring-boot:run"
 			-->
