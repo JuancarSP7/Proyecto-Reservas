@@ -1,13 +1,13 @@
-package com.portfolio.aplicacionreservas.usuarios.service;
+package com.portfolio.usuarios.service;
 
-import com.portfolio.aplicacionreservas.common.exception.EmailYaRegistradoException;
-import com.portfolio.aplicacionreservas.common.exception.RecursoNoEncontradoException;
-import com.portfolio.aplicacionreservas.usuarios.dto.RegistroUsuarioRequest;
-import com.portfolio.aplicacionreservas.usuarios.dto.UsuarioResponse;
-import com.portfolio.aplicacionreservas.usuarios.entity.Rol;
-import com.portfolio.aplicacionreservas.usuarios.entity.Usuario;
-import com.portfolio.aplicacionreservas.usuarios.repository.RolRepository;
-import com.portfolio.aplicacionreservas.usuarios.repository.UsuarioRepository;
+import com.portfolio.usuarios.exception.EmailYaRegistradoException;
+import com.portfolio.usuarios.exception.RecursoNoEncontradoException;
+import com.portfolio.usuarios.dto.RegistroUsuarioRequest;
+import com.portfolio.usuarios.dto.UsuarioResponse;
+import com.portfolio.usuarios.entity.Rol;
+import com.portfolio.usuarios.entity.Usuario;
+import com.portfolio.usuarios.repository.RolRepository;
+import com.portfolio.usuarios.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

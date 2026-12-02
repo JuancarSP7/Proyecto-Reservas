@@ -1,4 +1,4 @@
-package com.portfolio.aplicacionreservas.common.exception;
+package com.portfolio.usuarios.exception;
 
 /**
  * Se lanza al intentar registrar un usuario con un email que ya existe.

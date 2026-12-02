@@ -1,6 +1,6 @@
-package com.portfolio.aplicacionreservas.usuarios.repository;
+package com.portfolio.usuarios.repository;
 
-import com.portfolio.aplicacionreservas.usuarios.entity.Rol;
+import com.portfolio.usuarios.entity.Rol;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

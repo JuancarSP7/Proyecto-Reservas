@@ -1,4 +1,4 @@
-package com.portfolio.aplicacionreservas.common.exception;
+package com.portfolio.usuarios.exception;
 
 /**
  * Se lanza cuando se busca algo que no existe (un usuario, una sesión...).

@@ -1,13 +1,13 @@
-package com.portfolio.aplicacionreservas;
+package com.portfolio.usuarios;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class AplicacionReservasApplication {
+public class ServicioUsuariosApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(AplicacionReservasApplication.class, args);
+		SpringApplication.run(ServicioUsuariosApplication.class, args);
 	}
 
 }

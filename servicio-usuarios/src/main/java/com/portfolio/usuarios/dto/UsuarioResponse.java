@@ -1,7 +1,7 @@
-package com.portfolio.aplicacionreservas.usuarios.dto;
+package com.portfolio.usuarios.dto;
 
-import com.portfolio.aplicacionreservas.usuarios.entity.Rol;
-import com.portfolio.aplicacionreservas.usuarios.entity.Usuario;
+import com.portfolio.usuarios.entity.Rol;
+import com.portfolio.usuarios.entity.Usuario;
 
 import java.time.LocalDateTime;
 import java.util.Set;

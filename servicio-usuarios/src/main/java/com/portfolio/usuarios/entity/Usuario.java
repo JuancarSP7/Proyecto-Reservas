@@ -1,4 +1,4 @@
-package com.portfolio.aplicacionreservas.usuarios.entity;
+package com.portfolio.usuarios.entity;
 
 // Anotaciones de JPA para mapear la clase a la tabla "usuarios"
 import jakarta.persistence.Column;

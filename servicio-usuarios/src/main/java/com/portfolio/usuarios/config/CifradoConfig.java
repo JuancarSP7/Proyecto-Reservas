@@ -1,4 +1,4 @@
-package com.portfolio.aplicacionreservas.common.config;
+package com.portfolio.usuarios.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
