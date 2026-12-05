@@ -1,10 +1,29 @@
+# =====================================================================
+#  .gitignore → ficheros y carpetas que Git NO debe subir al repositorio
+#  Cada línea es un "patrón". Las líneas que empiezan por # son comentarios.
+#  Una línea que empieza por ! es una EXCEPCIÓN: "esto sí se sube".
+# =====================================================================
+
+### Spring Boot / Maven ###
+# Fichero de ayuda que genera Spring Initializr (solo útil en local)
 HELP.md
+# Carpeta donde Maven deja lo compilado (se regenera con cada compilación)
 target/
+# El .jar del Maven Wrapper se descarga solo; no hace falta subirlo
 .mvn/wrapper/maven-wrapper.jar
+# Excepciones: no ignorar carpetas "target" que estén dentro del código fuente
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-### STS ###
+### Variables de entorno con credenciales (NUNCA se suben) ###
+# .env → contiene usuarios y contraseñas reales
+.env
+# Cualquier variante: .env.local, .env.prod...
+.env.*
+# Excepción: la plantilla de ejemplo SÍ se sube, sin datos reales
+!.env.example
+
+### STS (Spring Tool Suite / Eclipse) ###
 .apt_generated
 .classpath
 .factorypath
@@ -14,6 +33,7 @@ target/
 .sts4-cache
 
 ### IntelliJ IDEA ###
+# Configuración personal del IDE de cada desarrollador
 .idea
 *.iws
 *.iml
@@ -31,3 +51,15 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Angular / Node (para el frontend) ###
+# Librerías descargadas por npm: se regeneran con "npm install" y pesan mucho
+node_modules/
+# Caché de Angular
+.angular/
+
+### Sistema operativo ###
+# Ficheros que crean Windows y macOS automáticamente en las carpetas
+Thumbs.db
+desktop.ini
+.DS_Store

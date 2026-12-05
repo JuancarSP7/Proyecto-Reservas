@@ -1,15 +1,41 @@
+# =====================================================================
+#  docker-compose.yml → define los contenedores del sistema y cómo se conectan.
+#  Se arranca todo con:  docker compose up -d
+#  Lee automáticamente las variables del fichero .env de esta misma carpeta.
+# =====================================================================
+
 services:
+
+  # -------------------------------------------------------------------
+  #  Base de datos PostgreSQL compartida por los microservicios.
+  #  Es UN servidor con VARIAS bases de datos dentro (una por microservicio),
+  #  que crea el script de la carpeta docker/postgres/init.
+  # -------------------------------------------------------------------
   postgres:
+    # Imagen oficial de PostgreSQL, versión 17 (se descarga de Docker Hub)
     image: postgres:17
+
+    # Nombre del contenedor (el que verás en "docker ps" y en Docker Desktop)
     container_name: reservas-postgres
+
+    # Variables que lee la imagen de Postgres la PRIMERA vez que arranca.
+    # ${...} → Docker Compose toma el valor del fichero .env
     environment:
-      POSTGRES_DB: reservas_db
-      POSTGRES_USER: reservas_usuario
-      POSTGRES_PASSWORD: reservas_pass
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    # "puerto_de_tu_PC:puerto_del_contenedor"
+    # Usamos el 5433 en tu PC para no chocar con un PostgreSQL instalado en Windows (5432)
     ports:
       - "5433:5432"
-    volumes:
-      - postgres-datos:/var/lib/postgresql/data
 
+    volumes:
+      # Volumen donde Postgres guarda los datos: persisten aunque se borre el contenedor
+      - postgres-datos:/var/lib/postgresql/data
+      # Nuestra carpeta de scripts → carpeta especial que Postgres ejecuta
+      # SOLO la primera vez que arranca (cuando el volumen está vacío)
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+
+# Declaración de los volúmenes que usan los servicios de arriba
 volumes:
   postgres-datos:
