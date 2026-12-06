@@ -1,0 +1,166 @@
+package com.portfolio.usuarios.config;
+
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.SecurityFilterChain;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Configuración de la seguridad del microservicio:
+ *   1. Qué endpoints son públicos y cuáles necesitan token o un rol concreto.
+ *   2. Cómo se cifran las contraseñas (BCrypt).
+ *   3. Cómo se firman (JwtEncoder) y se comprueban (JwtDecoder) los tokens JWT.
+ *   4. Cómo se leen los roles que vienen dentro del token.
+ */
+
+// @Configuration → clase de configuración: Spring ejecuta sus métodos @Bean al arrancar.
+@Configuration
+
+// @EnableWebSecurity → activa nuestra configuración de seguridad web
+// (sustituye a la configuración por defecto, que lo bloqueaba todo).
+@EnableWebSecurity
+
+// @EnableConfigurationProperties → activa el record JwtPropiedades para que Spring
+// lo rellene con las propiedades "seguridad.jwt.*" y lo pueda inyectar.
+@EnableConfigurationProperties(JwtPropiedades.class)
+public class SecurityConfig {
+
+    // =====================================================================
+    //  1. REGLAS DE ACCESO
+    // =====================================================================
+
+    /**
+     * La "cadena de filtros" de seguridad: por aquí pasa CADA petición HTTP
+     * antes de llegar a un controller.
+     *
+     * IMPORTANTE: las reglas se comprueban EN ORDEN, de arriba abajo,
+     * y se aplica la PRIMERA que encaja. Por eso las más concretas van primero.
+     */
+    // @Bean → el objeto que devuelve el método lo guarda y lo usa Spring.
+    @Bean
+    public SecurityFilterChain cadenaDeFiltrosDeSeguridad(HttpSecurity http) throws Exception {
+        http
+                // CSRF es una protección pensada para aplicaciones con sesión y cookies
+                // (formularios web clásicos). Nuestra API usa tokens en la cabecera
+                // Authorization, no cookies, así que no aplica y la desactivamos.
+                .csrf(csrf -> csrf.disable())
+
+                // STATELESS → el servidor NO guarda sesiones. Cada petición se identifica
+                // solo por su token. Es lo que permite que varios microservicios (o varias
+                // copias del mismo) atiendan a un usuario sin compartir memoria.
+                .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // Qué puede hacer cada petición, según su ruta y método HTTP
+                .authorizeHttpRequests(peticion -> peticion
+                        // Públicos: registrarse e iniciar sesión (todavía no tienes token)
+                        .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
+
+                        // Cualquier usuario con token puede ver SUS propios datos.
+                        // Va ANTES que la regla de {id}, porque "/me" también encajaría con "/{id}".
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/me").authenticated()
+
+                        // Consultar CUALQUIER usuario por su id: solo administradores.
+                        // hasRole("ADMIN") busca la autoridad "ROLE_ADMIN" (añade "ROLE_" solo).
+                        .requestMatchers(HttpMethod.GET, "/api/usuarios/{id}").hasRole("ADMIN")
+
+                        // Todo lo demás: hace falta un token válido
+                        .anyRequest().authenticated())
+
+                // Activa la validación de tokens JWT en la cabecera "Authorization: Bearer <token>".
+                // Usará el JwtDecoder de abajo para comprobar la firma y la caducidad,
+                // y el conversor de roles para saber qué permisos tiene el usuario.
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDeRoles())));
+
+        return http.build();
+    }
+
+    // =====================================================================
+    //  2. CIFRADO DE CONTRASEÑAS
+    // =====================================================================
+
+    /**
+     * Cifra las contraseñas con BCrypt (antes estaba en CifradoConfig).
+     * Lo usa UsuarioServiceImpl al registrar y lo usará el login para comprobarlas.
+     */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    // =====================================================================
+    //  3. FIRMA Y COMPROBACIÓN DE LOS TOKENS
+    // =====================================================================
+
+    /**
+     * Convierte el texto de JWT_SECRETO en una clave criptográfica para el algoritmo
+     * HMAC-SHA256 (HS256). Es "simétrica": la MISMA clave sirve para firmar y para comprobar.
+     */
+    private SecretKey crearClaveSecreta(JwtPropiedades propiedades) {
+        byte[] bytesDeLaClave = propiedades.secreto().getBytes(StandardCharsets.UTF_8);
+        return new SecretKeySpec(bytesDeLaClave, "HmacSHA256");
+    }
+
+    /**
+     * JwtEncoder → FIRMA los tokens. Lo usará nuestro TokenService en el login (paso 1.7).
+     * ImmutableSecret → le pasamos la clave secreta a la librería Nimbus, que es la que firma.
+     */
+    @Bean
+    public JwtEncoder jwtEncoder(JwtPropiedades propiedades) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(crearClaveSecreta(propiedades)));
+    }
+
+    /**
+     * JwtDecoder → COMPRUEBA los tokens que llegan en cada petición:
+     *   · que la firma coincide (calculada con la misma clave) → si no, 401
+     *   · que no ha caducado (campo "exp" del token) → si no, 401
+     * Lo usa automáticamente oauth2ResourceServer() de la cadena de filtros.
+     */
+    @Bean
+    public JwtDecoder jwtDecoder(JwtPropiedades propiedades) {
+        return NimbusJwtDecoder.withSecretKey(crearClaveSecreta(propiedades))
+                .macAlgorithm(MacAlgorithm.HS256)
+                .build();
+    }
+
+    // =====================================================================
+    //  4. LECTURA DE LOS ROLES DEL TOKEN
+    // =====================================================================
+
+    /**
+     * Le explica a Spring Security dónde están los roles dentro del token.
+     *
+     * Nuestros tokens llevarán un campo:  "roles": ["ROLE_USER"]
+     * Por defecto, Spring los buscaría en un campo llamado "scope" y les añadiría
+     * el prefijo "SCOPE_". Aquí le decimos:
+     *   · que los lea del campo "roles"
+     *   · que NO añada ningún prefijo, porque ya vienen como "ROLE_..."
+     */
+    private JwtAuthenticationConverter conversorDeRoles() {
+        JwtGrantedAuthoritiesConverter lectorDeRoles = new JwtGrantedAuthoritiesConverter();
+        lectorDeRoles.setAuthoritiesClaimName("roles");
+        lectorDeRoles.setAuthorityPrefix("");
+
+        JwtAuthenticationConverter conversor = new JwtAuthenticationConverter();
+        conversor.setJwtGrantedAuthoritiesConverter(lectorDeRoles);
+        return conversor;
+    }
+}

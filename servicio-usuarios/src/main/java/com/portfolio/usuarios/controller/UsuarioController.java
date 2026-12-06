@@ -1,19 +1,14 @@
 package com.portfolio.usuarios.controller;
 
-import com.portfolio.usuarios.dto.RegistroUsuarioRequest;
 import com.portfolio.usuarios.dto.UsuarioResponse;
 import com.portfolio.usuarios.service.UsuarioService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.net.URI;
 
 /**
  * Endpoints REST de los usuarios.
@@ -44,44 +39,15 @@ public class UsuarioController {
     private final UsuarioService usuarioService;
 
     /**
-     * Registra un usuario nuevo.
-     *
-     * POST http://localhost:8081/api/usuarios/registro
-     * Cuerpo (JSON): { "nombre": "...", "apellidos": "...", "email": "...", "password": "..." }
-     *
-     * Respuestas:
-     *   201 Created  → usuario creado (devuelve sus datos, sin contraseña)
-     *   400 Bad Request → datos no válidos
-     *   409 Conflict → el email ya está registrado
-     */
-    // @PostMapping → este método atiende peticiones POST (crear) en /api/usuarios/registro
-    @PostMapping("/registro")
-    public ResponseEntity<UsuarioResponse> registrarUsuario(
-
-            // @RequestBody → convierte el JSON del cuerpo de la petición en un RegistroUsuarioRequest.
-            // @Valid       → antes de entrar al método, comprueba las anotaciones del DTO
-            //                (@NotBlank, @Email, @Size...). Si algo falla, lanza una excepción
-            //                que convierte en 400 nuestro manejador global de errores.
-            @Valid @RequestBody RegistroUsuarioRequest datos) {
-
-        UsuarioResponse usuarioCreado = usuarioService.registrarUsuario(datos);
-
-        // Buena práctica REST: al crear algo se responde 201 Created y, en la cabecera
-        // "Location", la dirección donde se puede consultar lo que se acaba de crear.
-        URI ubicacion = URI.create("/api/usuarios/" + usuarioCreado.id());
-
-        // ResponseEntity → permite elegir el código HTTP, las cabeceras y el cuerpo de la respuesta
-        return ResponseEntity.created(ubicacion).body(usuarioCreado);
-    }
-
-    /**
      * Devuelve los datos de un usuario.
      *
      * GET http://localhost:8081/api/usuarios/1
      *
      * Respuestas:
-     *   200 OK        → datos del usuario
-     *   404 Not Found → no existe ningún usuario con ese id
+     *   200 OK           → datos del usuario
+     *   401 Unauthorized → sin token, o token falso o caducado
+     *   403 Forbidden    → el token es válido, pero el usuario no es ADMIN
+     *   404 Not Found    → no existe ningún usuario con ese id
      */
     // @GetMapping → atiende peticiones GET (consultar). {id} es una parte variable de la ruta.
     @GetMapping("/{id}")
