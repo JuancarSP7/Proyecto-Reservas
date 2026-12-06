@@ -39,7 +39,7 @@
 
 	<!-- Nombre y descripción legibles del proyecto -->
 	<name>servicio-usuarios</name>
-	<description>Microservicio de usuarios: registro, login y roles</description>
+	<description>Microservicio de usuarios: registro, login con JWT y gestión de roles</description>
 
 	<!--
 	    PROPIEDADES: variables que se usan en el resto del POM.
@@ -69,7 +69,8 @@
 		<!--
 		    Spring Web MVC: para crear la API REST.
 		    Incluye los @RestController, la conversión a JSON (Jackson)
-		    y el servidor Tomcat integrado (arranca en el puerto de server.port; en este servicio, el 8081).
+		    y el servidor Tomcat integrado (arranca en el puerto de server.port;
+		    en este servicio, el 8081).
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -120,15 +121,44 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- ============================ SEGURIDAD ============================ -->
+
 		<!--
-		    Spring Security Crypto: SOLO la parte de Spring Security que cifra contraseñas (BCrypt).
-		    No activa el login ni bloquea endpoints: eso llegará en la fase de seguridad.
-		    No lleva versión porque la gestiona el padre (spring-boot-starter-parent).
+		    Spring Security: la BASE de toda la seguridad de la aplicación.
+		      · Intercepta cada petición ANTES de que llegue al controller.
+		      · Decide qué endpoints son públicos y cuáles necesitan un rol concreto
+		        (autorización: "qué puedes hacer").
+		      · Comprueba el email y la contraseña en el login
+		        (autenticación: "quién eres").
+		      · Incluye el cifrado de contraseñas BCrypt (PasswordEncoder).
+		      · Responde 401 (no autenticado) o 403 (sin permiso) cuando corresponde.
+		    ⚠️ Al añadirla, Spring bloquea TODOS los endpoints por defecto,
+		    hasta que configuramos cuáles son públicos (clase SecurityConfig).
 		-->
 		<dependency>
-			<groupId>org.springframework.security</groupId>
-			<artifactId>spring-security-crypto</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
+
+		<!--
+		    OAuth2 Resource Server: añade a Spring Security el manejo de tokens JWT.
+		      · En cada petición lee la cabecera "Authorization: Bearer <token>".
+		      · Comprueba la FIRMA del token (que no está falsificado)
+		        y que no ha CADUCADO.
+		      · Saca del token quién es el usuario y qué roles tiene.
+		      · Incluye la librería Nimbus JOSE, que usaremos para GENERAR
+		        los tokens en el login (JwtEncoder).
+		    Ya trae dentro spring-boot-starter-security, pero declaramos los dos
+		    porque nuestro código usa clases de ambos módulos.
+		    En Spring Boot 4 se llama "spring-boot-starter-security-oauth2-resource-server"
+		    (antes, "spring-boot-starter-oauth2-resource-server").
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
+
+		<!-- ============================ UTILIDADES ============================ -->
 
 		<!--
 		    Lombok: genera código repetitivo al compilar (@Getter, @Setter,
@@ -184,6 +214,17 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-flyway-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!--
+		    Tests de seguridad: permiten simular en los tests un usuario autenticado
+		    con un rol concreto (@WithMockUser) o una petición con un token JWT,
+		    sin tener que hacer login de verdad.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
