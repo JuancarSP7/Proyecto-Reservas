@@ -75,6 +75,14 @@ public class SecurityConfig {
 
                 // Qué puede hacer cada petición, según su ruta y método HTTP
                 .authorizeHttpRequests(peticion -> peticion
+                        // Página de error interna de Spring Boot: debe ser accesible.
+                        // Cuando algo falla (un endpoint que no existe, una excepción...),
+                        // Spring Boot redirige internamente la petición a /error para
+                        // construir la respuesta. Si /error estuviera protegida, cualquier
+                        // error (404, 500...) se "disfrazaría" de 401 sin cuerpo y no
+                        // podríamos ver qué ha fallado de verdad.
+                        .requestMatchers("/error").permitAll()
+
                         // Públicos: registrarse e iniciar sesión (todavía no tienes token)
                         .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
 
@@ -118,7 +126,7 @@ public class SecurityConfig {
 
     /**
      * El AuthenticationManager es el "comprobador de credenciales" de Spring Security.
-     * Lo usará nuestro AuthController en el login (paso 1.7):
+     * Lo usa nuestro AuthController en el login:
      *
      *   authenticationManager.authenticate(email + contraseña escrita)
      *       → correcto:   devuelve el usuario autenticado, con sus roles
@@ -162,7 +170,7 @@ public class SecurityConfig {
     }
 
     /**
-     * JwtEncoder → FIRMA los tokens. Lo usará nuestro TokenService en el login (paso 1.7).
+     * JwtEncoder → FIRMA los tokens. Lo usa nuestro TokenService en el login.
      * ImmutableSecret → le pasamos la clave secreta a la librería Nimbus, que es la que firma.
      */
     @Bean
@@ -190,7 +198,7 @@ public class SecurityConfig {
     /**
      * Le explica a Spring Security dónde están los roles dentro del token.
      *
-     * Nuestros tokens llevarán un campo:  "roles": ["ROLE_USER"]
+     * Nuestros tokens llevan un campo:  "roles": ["ROLE_USER"]
      * Por defecto, Spring los buscaría en un campo llamado "scope" y les añadiría
      * el prefijo "SCOPE_". Aquí le decimos:
      *   · que los lea del campo "roles"
