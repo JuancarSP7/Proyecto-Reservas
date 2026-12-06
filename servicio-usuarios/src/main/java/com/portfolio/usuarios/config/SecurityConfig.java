@@ -5,9 +5,13 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -26,7 +30,8 @@ import java.nio.charset.StandardCharsets;
 /**
  * Configuración de la seguridad del microservicio:
  *   1. Qué endpoints son públicos y cuáles necesitan token o un rol concreto.
- *   2. Cómo se cifran las contraseñas (BCrypt).
+ *   2. Cómo se cifran las contraseñas (BCrypt) y cómo se comprueban
+ *      las credenciales en el login (AuthenticationManager).
  *   3. Cómo se firman (JwtEncoder) y se comprueban (JwtDecoder) los tokens JWT.
  *   4. Cómo se leen los roles que vienen dentro del token.
  */
@@ -99,11 +104,48 @@ public class SecurityConfig {
 
     /**
      * Cifra las contraseñas con BCrypt (antes estaba en CifradoConfig).
-     * Lo usa UsuarioServiceImpl al registrar y lo usará el login para comprobarlas.
+     * Lo usa UsuarioServiceImpl al registrar, y el AuthenticationManager
+     * (de abajo) para comprobarlas en el login.
      */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    // =====================================================================
+    //  2b. COMPROBACIÓN DE CREDENCIALES EN EL LOGIN
+    // =====================================================================
+
+    /**
+     * El AuthenticationManager es el "comprobador de credenciales" de Spring Security.
+     * Lo usará nuestro AuthController en el login (paso 1.7):
+     *
+     *   authenticationManager.authenticate(email + contraseña escrita)
+     *       → correcto:   devuelve el usuario autenticado, con sus roles
+     *       → incorrecto: lanza BadCredentialsException (→ 401)
+     *
+     * Por dentro usa un DaoAuthenticationProvider, que hace dos cosas:
+     *   1. Busca al usuario con nuestro UserDetailsService (UsuarioDetallesService).
+     *   2. Compara las contraseñas con el PasswordEncoder (BCrypt).
+     *
+     * Por seguridad, si el email NO existe también responde "credenciales incorrectas",
+     * igual que si la contraseña está mal. Así nadie puede averiguar qué emails
+     * están registrados probando en el login.
+     *
+     * Los parámetros los inyecta Spring:
+     *   userDetailsService → nuestro UsuarioDetallesService
+     *   passwordEncoder    → el bean BCrypt de esta misma clase
+     */
+    @Bean
+    public AuthenticationManager authenticationManager(UserDetailsService userDetailsService,
+                                                       PasswordEncoder passwordEncoder) {
+        // "Dao" = Data Access Object: este proveedor comprueba credenciales
+        // contra una fuente de datos (la nuestra, a través del UserDetailsService)
+        DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(userDetailsService);
+        proveedor.setPasswordEncoder(passwordEncoder);
+
+        // ProviderManager es la implementación estándar de AuthenticationManager
+        return new ProviderManager(proveedor);
     }
 
     // =====================================================================
