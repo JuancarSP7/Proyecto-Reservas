@@ -63,9 +63,16 @@ public class TokenService {
         Usuario usuario = usuarioRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalStateException("Usuario autenticado no encontrado: " + email));
 
-        // Los roles como lista de textos: ["ROLE_USER"]
+        // Los roles como lista de textos: ["ROLE_USER", "ROLE_ADMIN"]
+        //
+        // Nos quedamos SOLO con las autoridades que empiezan por "ROLE_".
+        // Spring Security 7 añade también autoridades de "factor de autenticación"
+        // (por ejemplo, "FACTOR_PASSWORD" = "se ha identificado con contraseña"),
+        // que sirven para la autenticación multifactor, pero NO son roles.
+        // Si no las filtráramos, acabarían en el campo "roles" del token.
         List<String> roles = autenticacion.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
+                .filter(autoridad -> autoridad.startsWith("ROLE_"))
                 .toList();
 
         // Momento actual y momento de caducidad
