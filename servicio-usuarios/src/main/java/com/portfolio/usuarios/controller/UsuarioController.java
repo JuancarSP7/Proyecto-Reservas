@@ -1,7 +1,10 @@
 package com.portfolio.usuarios.controller;
 
+import com.portfolio.usuarios.config.OpenApiConfig;
 import com.portfolio.usuarios.dto.UsuarioResponse;
 import com.portfolio.usuarios.service.UsuarioService;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,7 +26,25 @@ import org.springframework.web.bind.annotation.RestController;
  *   2. Llama al service, que es quien aplica las reglas de negocio.
  *   3. Devuelve la respuesta con el código HTTP adecuado.
  * No contiene lógica de negocio ni accede a la base de datos.
+ *
+ * Documentación (Swagger): las anotaciones @Tag y @SecurityRequirement de abajo
+ * NO cambian cómo funciona el controller. Solo le dan información a springdoc
+ * para que la página de Swagger UI muestre estos endpoints agrupados y con candado.
  */
+
+// @Tag (Swagger) → agrupa todos los endpoints de este controller en Swagger UI
+// bajo el nombre "Usuarios", con una descripción corta.
+@Tag(name = "Usuarios", description = "Consulta de usuarios (requiere token)")
+
+// @SecurityRequirement (Swagger) → indica que TODOS los endpoints de este controller
+// necesitan el token. Swagger les pondrá un candado y, al probarlos, enviará la
+// cabecera "Authorization: Bearer <token>" con el token pegado en "Authorize".
+// El nombre tiene que coincidir con el esquema definido en OpenApiConfig; por eso
+// usamos la constante en lugar de escribir "bearerAuth" a mano (si nos equivocamos
+// en una letra, Swagger no enviaría el token y no daría ningún error que lo avise).
+// OJO: esto solo afecta a la DOCUMENTACIÓN. Quien protege de verdad los endpoints
+// sigue siendo SecurityConfig.
+@SecurityRequirement(name = OpenApiConfig.ESQUEMA_SEGURIDAD)
 
 // @RestController → atiende peticiones HTTP y convierte lo que devuelve a JSON
 @RestController
@@ -60,6 +81,8 @@ public class UsuarioController {
             //   jwt.getSubject()                  → "sub": el email
             //   jwt.getClaim("usuarioId")         → el id del usuario
             //   jwt.getClaimAsStringList("roles") → sus roles
+            // springdoc reconoce esta anotación y NO muestra "jwt" como un parámetro
+            // que haya que rellenar en Swagger: el token viaja en la cabecera.
             @AuthenticationPrincipal Jwt jwt) {
 
         // El "subject" (sub) del token es el email del usuario (lo pusimos así en TokenService)

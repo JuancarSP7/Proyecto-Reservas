@@ -43,10 +43,23 @@
 
 	<!--
 	    PROPIEDADES: variables que se usan en el resto del POM.
-	    java.version → versión de Java con la que se compila el proyecto.
+	    Se escriben aquí una vez y se usan después con ${nombre-de-la-propiedad}.
 	-->
 	<properties>
+		<!-- Versión de Java con la que se compila el proyecto -->
 		<java.version>21</java.version>
+
+		<!--
+		    Versión de springdoc-openapi.
+		    A diferencia de los starters de Spring Boot, springdoc NO es un
+		    proyecto de Spring, así que el "padre" (spring-boot-starter-parent)
+		    no gestiona su versión y tenemos que indicarla nosotros.
+		    La guardamos en una propiedad para tenerla localizada en un solo
+		    sitio: cuando salga una versión nueva, solo hay que cambiar esta línea.
+		    IMPORTANTE: la línea 3.x de springdoc es para Spring Boot 4,
+		    y la 2.x es para Spring Boot 3. Si se mezclan, Swagger no funciona.
+		-->
+		<springdoc.version>3.2.1</springdoc.version>
 	</properties>
 
 	<!--
@@ -158,6 +171,29 @@
 			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 		</dependency>
 
+		<!-- ======================== DOCUMENTACIÓN DE LA API ======================== -->
+
+		<!--
+		    springdoc-openapi (con Swagger UI).
+		    Al arrancar la aplicación, esta librería:
+		      1. Recorre todos los @RestController y lee sus rutas, parámetros,
+		         DTOs y anotaciones de validación (@NotBlank, @Email...).
+		      2. Genera con todo eso la descripción de la API en formato OpenAPI
+		         (un JSON) en la ruta /v3/api-docs.
+		      3. Publica la página web Swagger UI en /swagger-ui.html, que lee
+		         ese JSON y permite ver y PROBAR los endpoints desde el navegador.
+		    "webmvc" indica que es para aplicaciones Spring MVC (las clásicas,
+		    como la nuestra). Para WebFlux (programación reactiva) existe
+		    otra variante: springdoc-openapi-starter-webflux-ui.
+		    Esta dependencia SÍ lleva <version>, porque el padre de Spring Boot
+		    no la gestiona (ver la propiedad springdoc.version más arriba).
+		-->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
+		</dependency>
+
 		<!-- ============================ UTILIDADES ============================ -->
 
 		<!--
@@ -227,6 +263,7 @@
 			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+
 	</dependencies>
 
 	<!--

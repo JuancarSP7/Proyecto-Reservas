@@ -6,6 +6,7 @@ import com.portfolio.usuarios.dto.TokenResponse;
 import com.portfolio.usuarios.dto.UsuarioResponse;
 import com.portfolio.usuarios.security.TokenService;
 import com.portfolio.usuarios.service.UsuarioService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -26,9 +27,26 @@ import java.net.URI;
  *   · /api/auth/**     → públicos, para conseguir una cuenta o un token
  *   · /api/usuarios/** → protegidos, necesitan un token válido
  * Así, en SecurityConfig, las reglas son más fáciles de leer.
+ *
+ * Documentación (Swagger): la anotación @Tag de abajo NO cambia cómo funciona
+ * el controller. Solo le indica a springdoc cómo agrupar estos endpoints
+ * en la página de Swagger UI.
  */
+
+// @Tag (Swagger) → agrupa el registro y el login en Swagger UI bajo "Autenticación".
+// NO lleva @SecurityRequirement (a diferencia de UsuarioController) porque son
+// endpoints PÚBLICOS: así Swagger no les pone candado ni les envía el token,
+// igual que pusimos "No Auth" en Postman para estas dos peticiones.
+@Tag(name = "Autenticación", description = "Registro y login (públicos)")
+
+// @RestController → atiende peticiones HTTP y convierte lo que devuelve a JSON
 @RestController
+
+// @RequestMapping → todos los endpoints de esta clase empiezan por /api/auth
 @RequestMapping("/api/auth")
+
+// @RequiredArgsConstructor (Lombok) → constructor con los campos "final",
+// para que Spring inyecte el service, el AuthenticationManager y el TokenService
 @RequiredArgsConstructor
 public class AuthController {
 

@@ -29,7 +29,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Configuración de la seguridad del microservicio:
- *   1. Qué endpoints son públicos y cuáles necesitan token o un rol concreto.
+ *   1. Qué endpoints son públicos (login, registro, documentación de Swagger...)
+ *      y cuáles necesitan token o un rol concreto.
  *   2. Cómo se cifran las contraseñas (BCrypt) y cómo se comprueban
  *      las credenciales en el login (AuthenticationManager).
  *   3. Cómo se firman (JwtEncoder) y se comprueban (JwtDecoder) los tokens JWT.
@@ -82,6 +83,16 @@ public class SecurityConfig {
                         // error (404, 500...) se "disfrazaría" de 401 sin cuerpo y no
                         // podríamos ver qué ha fallado de verdad.
                         .requestMatchers("/error").permitAll()
+
+                        // Swagger / OpenAPI: documentación pública de la API.
+                        //   /swagger-ui.html  → la dirección "bonita", que redirige a la página real.
+                        //   /swagger-ui/**    → la página de Swagger UI y sus ficheros (HTML, CSS, JS).
+                        //   /v3/api-docs/**   → el JSON con la descripción OpenAPI que lee esa página.
+                        // No indicamos método HTTP (GET, POST...), así que la regla vale para todos.
+                        // Ver la documentación no da acceso a los datos: para PROBAR los
+                        // endpoints protegidos, Swagger seguirá necesitando un token válido,
+                        // porque cada prueba pasa por las reglas de abajo como cualquier petición.
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
 
                         // Públicos: registrarse e iniciar sesión (todavía no tienes token)
                         .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login").permitAll()
