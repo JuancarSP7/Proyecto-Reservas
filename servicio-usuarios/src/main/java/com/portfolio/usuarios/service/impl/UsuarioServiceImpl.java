@@ -94,4 +94,21 @@ public class UsuarioServiceImpl implements UsuarioService {
 
         return usuarioMapper.aResponse(usuario);
     }
+
+    /**
+     * Busca un usuario por su email (lo usa el endpoint /api/usuarios/me).
+     *
+     * Aunque el email venga de un token válido, el usuario podría haberse borrado
+     * después de hacer login (el token sigue siendo válido hasta que caduca).
+     * Por eso comprobamos que existe y, si no, lanzamos RecursoNoEncontradoException (→ 404).
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public UsuarioResponse buscarPorEmail(String email) {
+        Usuario usuario = usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe ningún usuario con el email " + email));
+
+        return usuarioMapper.aResponse(usuario);
+    }
 }
