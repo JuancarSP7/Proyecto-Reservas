@@ -332,6 +332,50 @@
 					</execution>
 				</executions>
 			</plugin>
+
+			<!--
+			    Plugin Surefire: es el que EJECUTA LOS TESTS en la fase "test" de Maven
+			    (por ejemplo, con "mvnw test"). Ya viene incluido con Maven y el padre de
+			    Spring Boot le pone la versión; aquí solo cambiamos su configuración.
+
+			    PROBLEMA QUE RESOLVEMOS:
+			    Para crear los mocks, Mockito necesita un "agente" de Java: un componente
+			    que puede modificar clases mientras el programa se ejecuta. Si nadie lo
+			    carga al arrancar, Mockito se "engancha" él solo a mitad de ejecución, y
+			    Java 21 muestra avisos (WARNING) porque en versiones futuras eso estará
+			    prohibido por defecto.
+
+			    SOLUCIÓN:
+			    <argLine> son opciones que se pasan a Java al arrancar los tests:
+			      · -javaagent:<ruta al .jar de Mockito>
+			            → carga el agente de Mockito DESDE EL ARRANQUE, como recomienda
+			              la propia documentación de Mockito. Así no hace falta engancharse
+			              a mitad de ejecución y desaparecen los avisos.
+			              La ruta se construye con dos propiedades que Maven ya conoce:
+			                ${settings.localRepository} → C:\Users\jcsan\.m2\repository
+			                ${mockito.version}         → la versión de Mockito que gestiona
+			                                             el padre de Spring Boot
+			              Así, al actualizar Spring Boot, la ruta se actualiza sola.
+			      · -Xshare:off
+			            → desactiva una optimización de arranque de Java (CDS) que no es
+			              compatible con los agentes y provoca el aviso
+			              "Sharing is only supported for boot loader classes...".
+			              Solo afecta a los tests, no a la aplicación.
+
+			    IntelliJ también lee esta configuración cuando ejecutas los tests con
+			    el triángulo verde, así que los avisos desaparecen en los dos sitios.
+
+			    NOTA PARA MÁS ADELANTE: si añadimos JaCoCo (cobertura de tests), habrá que
+			    poner "@{argLine}" al principio de esta línea, porque JaCoCo también usa
+			    un agente y los dos deben convivir.
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -Xshare:off</argLine>
+				</configuration>
+			</plugin>
 		</plugins>
 	</build>
 
