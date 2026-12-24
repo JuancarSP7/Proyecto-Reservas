@@ -255,12 +255,46 @@
 
 		<!--
 		    Tests de seguridad: permiten simular en los tests un usuario autenticado
-		    con un rol concreto (@WithMockUser) o una petición con un token JWT,
-		    sin tener que hacer login de verdad.
+		    con un rol concreto (@WithMockUser) o una petición con un token JWT
+		    (jwt()), sin tener que hacer login de verdad.
 		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- ========================== TESTCONTAINERS ========================== -->
+		<!--
+		    Testcontainers: arranca contenedores Docker DE USAR Y TIRAR durante los tests.
+		    Lo usamos para tener un PostgreSQL REAL en los tests de integración:
+		      · se crea al empezar los tests y se borra al terminar
+		      · siempre parte de una base de datos limpia (Flyway crea las tablas)
+		      · no toca nuestra base de datos de desarrollo (la del docker-compose)
+		      · funciona igual en nuestro PC y en GitHub Actions / Jenkins
+		    REQUISITO: Docker tiene que estar funcionando al ejecutar los tests.
+
+		    Spring Boot gestiona las versiones de Testcontainers, así que no llevan <version>.
+		    OJO: Spring Boot 4 usa Testcontainers 2, donde los módulos se llaman
+		    "testcontainers-xxx" (en la versión 1 el de Postgres se llamaba "postgresql").
+		-->
+
+		<!--
+		    Integración de Spring Boot con Testcontainers.
+		    Aporta @ServiceConnection: Spring lee del contenedor su dirección, puerto,
+		    usuario y contraseña y configura la conexión a la base de datos solo,
+		    sin escribir ninguna propiedad spring.datasource.*.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Módulo de Testcontainers que sabe arrancar y preparar un contenedor de PostgreSQL -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
 
