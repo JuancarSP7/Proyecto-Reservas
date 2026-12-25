@@ -1,137 +1,362 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    POM = Project Object Model.
+    Es el fichero de configuración de Maven. Le dice:
+      · cómo se llama y qué versión tiene el proyecto
+      · qué librerías (dependencias) necesita y de dónde descargarlas
+      · cómo compilarlo y empaquetarlo
+
+    Cada microservicio tiene SU PROPIO pom.xml: es una aplicación Spring Boot
+    independiente, con sus dependencias, su versión y su forma de compilarse.
+-->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+	<!-- Versión del formato del POM. Siempre es 4.0.0 en Maven 3. -->
 	<modelVersion>4.0.0</modelVersion>
+
+	<!--
+	    PADRE DEL PROYECTO.
+	    Nuestro proyecto "hereda" la configuración de spring-boot-starter-parent:
+	      · las versiones de cientos de librerías que funcionan bien juntas
+	        (por eso nuestras dependencias NO llevan <version>)
+	      · la configuración por defecto de los plugins (compilar, empaquetar...)
+	    Cambiando este número actualizamos Spring Boot entero.
+
+	    NOTA: servicio-usuarios está en la 4.2.0. Al crear este servicio ya había
+	    salido la 4.2.1 (una versión de corrección de errores de la misma serie).
+	    Los microservicios son independientes, así que pueden convivir con versiones
+	    distintas; más adelante subiremos servicio-usuarios a la 4.2.1 para igualarlos.
+	-->
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.2.1</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/> <!-- busca el padre en el repositorio de Maven, no en una carpeta local -->
 	</parent>
+
+	<!--
+	    IDENTIDAD DEL PROYECTO (sus "coordenadas" en Maven).
+	      groupId    → organización o dominio al revés (com.portfolio). Es el MISMO en
+	                   todos los microservicios, porque identifica al dueño del proyecto.
+	      artifactId → nombre de ESTE microservicio. Es lo que distingue a cada uno.
+	      version    → versión actual. SNAPSHOT = "en desarrollo, todavía no es definitiva"
+	-->
 	<groupId>com.portfolio</groupId>
 	<artifactId>servicio-reservas</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
-	<url/>
-	<licenses>
-		<license/>
-	</licenses>
-	<developers>
-		<developer/>
-	</developers>
-	<scm>
-		<connection/>
-		<developerConnection/>
-		<tag/>
-		<url/>
-	</scm>
+
+	<!-- Nombre y descripción legibles del proyecto -->
+	<name>servicio-reservas</name>
+	<description>Microservicio de reservas: catálogo, franjas, reservas y reglas de negocio</description>
+
+	<!--
+	    PROPIEDADES: variables que se usan en el resto del POM.
+	    Se escriben aquí una vez y se usan después con ${nombre-de-la-propiedad}.
+	-->
 	<properties>
+		<!-- Versión de Java con la que se compila el proyecto -->
 		<java.version>21</java.version>
+
+		<!--
+		    Versión de springdoc-openapi (Swagger).
+		    A diferencia de los starters de Spring Boot, springdoc NO es un
+		    proyecto de Spring, así que el "padre" (spring-boot-starter-parent)
+		    no gestiona su versión y tenemos que indicarla nosotros.
+		    La guardamos en una propiedad para tenerla localizada en un solo
+		    sitio: cuando salga una versión nueva, solo hay que cambiar esta línea.
+		    IMPORTANTE: la línea 3.x de springdoc es para Spring Boot 4,
+		    y la 2.x es para Spring Boot 3. Si se mezclan, Swagger no funciona.
+		-->
+		<springdoc.version>3.2.1</springdoc.version>
 	</properties>
+
+	<!--
+	    DEPENDENCIAS: las librerías que usa el proyecto.
+	    Maven las descarga de internet (Maven Central) y las guarda en
+	    C:\Users\jcsan\.m2\repository para no descargarlas otra vez.
+	    (Si servicio-usuarios ya las descargó, se reutilizan.)
+
+	    Los "starters" de Spring Boot son paquetes que traen de golpe
+	    todo lo necesario para una funcionalidad.
+
+	    <scope> indica CUÁNDO se usa la dependencia:
+	      (sin scope) → siempre: al compilar y al ejecutar
+	      runtime     → solo al ejecutar, no hace falta para compilar
+	      test        → solo para los tests, no va en la aplicación final
+	-->
 	<dependencies>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jpa</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-flyway</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-security</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-validation</artifactId>
-		</dependency>
+
+		<!-- ======================= DEPENDENCIAS PRINCIPALES ======================= -->
+
+		<!--
+		    Spring Web MVC: para crear la API REST.
+		    Incluye los @RestController, la conversión a JSON (Jackson)
+		    y el servidor Tomcat integrado (arranca en el puerto de server.port;
+		    en este servicio, el 8082).
+		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
 		</dependency>
+
+		<!--
+		    Spring Data JPA: acceso a la base de datos con entidades y repositorios.
+		    Incluye Hibernate (el que convierte las entidades en tablas y consultas SQL)
+		    y los JpaRepository (save, findById, findAll...).
+		    Aquí será clave también para el control de concurrencia (@Version):
+		    que dos usuarios no puedan reservar a la vez la última plaza de una franja.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<!--
+		    Validation: las anotaciones @NotNull, @Positive, @FutureOrPresent...
+		    Comprueban que los datos que llegan a la API son correctos
+		    antes de que lleguen al service.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
+		<!--
+		    Flyway: ejecuta los scripts SQL de src/main/resources/db/migration
+		    (V1, V2, V3...) al arrancar la aplicación. Crea las tablas de reservas_db
+		    (instalaciones, espacios, actividades, franjas, reservas...).
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway</artifactId>
+		</dependency>
+
+		<!-- Módulo de Flyway específico para PostgreSQL (lo necesita para hablar con Postgres) -->
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
+		<!--
+		    Driver de PostgreSQL: el "traductor" que permite a Java conectarse a Postgres.
+		    scope runtime → nuestro código no lo usa directamente, solo hace falta al ejecutar.
+		-->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- ============================ SEGURIDAD ============================ -->
+
+		<!--
+		    Spring Security: la BASE de toda la seguridad de la aplicación.
+		      · Intercepta cada petición ANTES de que llegue al controller.
+		      · Decide qué endpoints puede usar cada rol (USER, MONITOR, ADMIN).
+		      · Responde 401 (no autenticado) o 403 (sin permiso) cuando corresponde.
+		    ⚠️ Al añadirla, Spring bloquea TODOS los endpoints por defecto,
+		    hasta que configuramos las reglas (clase SecurityConfig).
+
+		    DIFERENCIA CON servicio-usuarios: este servicio NO tiene login ni contraseñas.
+		    No emite tokens: solo los COMPRUEBA. Confía en los tokens que firma
+		    servicio-usuarios porque los dos conocen la misma clave (JWT_SECRETO).
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
+		</dependency>
+
+		<!--
+		    OAuth2 Resource Server: añade a Spring Security el manejo de tokens JWT.
+		      · En cada petición lee la cabecera "Authorization: Bearer <token>".
+		      · Comprueba la FIRMA del token (que lo emitió servicio-usuarios y no
+		        está falsificado) y que no ha CADUCADO.
+		      · Saca del token quién es el usuario (usuarioId) y qué roles tiene,
+		        SIN consultar la base de datos de usuarios.
+		    "Resource Server" = servidor de recursos: un servicio que protege sus datos
+		    (aquí, las reservas) y solo los entrega a quien trae un token válido.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+		</dependency>
+
+		<!-- ======================== DOCUMENTACIÓN DE LA API ======================== -->
+
+		<!--
+		    springdoc-openapi (con Swagger UI).
+		    Al arrancar la aplicación, esta librería:
+		      1. Recorre todos los @RestController y lee sus rutas, parámetros,
+		         DTOs y anotaciones de validación.
+		      2. Genera con todo eso la descripción de la API en formato OpenAPI
+		         (un JSON) en la ruta /v3/api-docs.
+		      3. Publica la página web Swagger UI en /swagger-ui.html, que lee
+		         ese JSON y permite ver y PROBAR los endpoints desde el navegador.
+		    No está en start.spring.io (no es un proyecto de Spring), por eso la
+		    añadimos a mano y SÍ lleva <version> (ver la propiedad springdoc.version).
+		-->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>${springdoc.version}</version>
+		</dependency>
+
+		<!-- ============================ UTILIDADES ============================ -->
+
+		<!--
+		    Lombok: genera código repetitivo al compilar (@Getter, @Setter,
+		    @NoArgsConstructor, @RequiredArgsConstructor...).
+		    optional true → no se "contagia" a otros proyectos que dependan de este.
+		-->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<optional>true</optional>
+		</dependency>
+
+		<!--
+		    DevTools: reinicia la app automáticamente al cambiar el código (solo en desarrollo).
+		    scope runtime + optional → NO se incluye en el .jar final que se despliega.
+		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-devtools</artifactId>
 			<scope>runtime</scope>
 			<optional>true</optional>
 		</dependency>
-		<dependency>
-			<groupId>org.postgresql</groupId>
-			<artifactId>postgresql</artifactId>
-			<scope>runtime</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.projectlombok</groupId>
-			<artifactId>lombok</artifactId>
-			<optional>true</optional>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-flyway-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-security-test</artifactId>
-			<scope>test</scope>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-validation-test</artifactId>
-			<scope>test</scope>
-		</dependency>
+
+		<!-- ======================= DEPENDENCIAS DE TEST ======================= -->
+		<!--
+		    En Spring Boot 4 cada módulo tiene su propio "starter de test".
+		    Todos incluyen JUnit 5, Mockito y AssertJ, más las utilidades
+		    para probar su parte concreta.
+		-->
+
+		<!-- Tests de la capa web: probar controllers simulando peticiones HTTP (MockMvc) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+
+		<!-- Tests de repositorios JPA contra una base de datos (@DataJpaTest) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Tests de las validaciones (@NotNull, @Positive...) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Tests de las migraciones de Flyway -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-flyway-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!--
+		    Tests de seguridad: permiten simular en los tests una petición con un
+		    token JWT (jwt()) o un usuario con un rol concreto (@WithMockUser),
+		    sin necesidad de generar tokens de verdad.
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!--
+		    Tests del Resource Server: utilidades de Spring Boot para probar
+		    aplicaciones que validan tokens JWT (como esta).
+		    La añadió start.spring.io al elegir "OAuth2 Resource Server".
+		    (servicio-usuarios no la tiene porque lo creamos antes de tenerla en cuenta.)
+		-->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-oauth2-resource-server-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- ========================== TESTCONTAINERS ========================== -->
+		<!--
+		    Testcontainers: arranca contenedores Docker DE USAR Y TIRAR durante los tests.
+		    Lo usamos para tener un PostgreSQL REAL en los tests de integración:
+		      · se crea al empezar los tests y se borra al terminar
+		      · siempre parte de una base de datos limpia (Flyway crea las tablas)
+		      · no toca nuestra base de datos de desarrollo (la del docker-compose)
+		      · funciona igual en nuestro PC y en GitHub Actions / Jenkins
+		    REQUISITO: Docker tiene que estar funcionando al ejecutar los tests.
+
+		    Spring Boot gestiona las versiones de Testcontainers, así que no llevan <version>.
+		    OJO: Spring Boot 4 usa Testcontainers 2, donde los módulos se llaman
+		    "testcontainers-xxx" (en la versión 1 el de Postgres se llamaba "postgresql").
+
+		    NOTA: start.spring.io también añade "testcontainers-junit-jupiter", que aporta
+		    las anotaciones @Testcontainers y @Container de JUnit. No la usamos porque,
+		    igual que en servicio-usuarios, el contenedor se declara como un @Bean de
+		    Spring en TestcontainersConfiguration, y es Spring quien lo arranca y lo para.
+		-->
+
+		<!--
+		    Integración de Spring Boot con Testcontainers.
+		    Aporta @ServiceConnection: Spring lee del contenedor su dirección, puerto,
+		    usuario y contraseña y configura la conexión a la base de datos solo,
+		    sin escribir ninguna propiedad spring.datasource.*.
+		-->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-testcontainers</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<dependency>
-			<groupId>org.testcontainers</groupId>
-			<artifactId>testcontainers-junit-jupiter</artifactId>
-			<scope>test</scope>
-		</dependency>
+
+		<!-- Módulo de Testcontainers que sabe arrancar y preparar un contenedor de PostgreSQL -->
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-postgresql</artifactId>
 			<scope>test</scope>
 		</dependency>
+
 	</dependencies>
 
+	<!--
+	    BUILD: cómo se compila y empaqueta el proyecto.
+	    Los plugins son "herramientas" que Maven ejecuta en cada fase
+	    (compile → test → package...).
+	-->
 	<build>
 		<plugins>
+
+			<!--
+			    Plugin de Spring Boot:
+			      · "mvnw package" genera un .jar EJECUTABLE con todo dentro
+			        (se arranca con: java -jar servicio-reservas-0.0.1-SNAPSHOT.jar).
+			        Es el que meteremos en Docker.
+			      · permite arrancar la app con "mvnw spring-boot:run"
+			-->
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
+			<!--
+			    Plugin del compilador de Java.
+			    Lo configuramos para que use Lombok como "procesador de anotaciones":
+			    al compilar, Lombok lee @Getter, @Setter... y genera ese código.
+			    Sin esto, el código compilaría en IntelliJ pero podría fallar con Maven.
+			-->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-compiler-plugin</artifactId>
 				<executions>
+
+					<!-- Compilación del código principal (src/main/java) -->
 					<execution>
 						<id>default-compile</id>
 						<phase>compile</phase>
@@ -147,6 +372,8 @@
 							</annotationProcessorPaths>
 						</configuration>
 					</execution>
+
+					<!-- Compilación de los tests (src/test/java) -->
 					<execution>
 						<id>default-testCompile</id>
 						<phase>test-compile</phase>
@@ -163,6 +390,43 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+
+			<!--
+			    Plugin Surefire: es el que EJECUTA LOS TESTS en la fase "test" de Maven
+			    (por ejemplo, con "mvnw test"). Ya viene incluido con Maven y el padre de
+			    Spring Boot le pone la versión; aquí solo cambiamos su configuración.
+
+			    PROBLEMA QUE RESOLVEMOS:
+			    Para crear los mocks, Mockito necesita un "agente" de Java: un componente
+			    que puede modificar clases mientras el programa se ejecuta. Si nadie lo
+			    carga al arrancar, Mockito se "engancha" él solo a mitad de ejecución, y
+			    Java 21 muestra avisos (WARNING) porque en versiones futuras eso estará
+			    prohibido por defecto.
+
+			    SOLUCIÓN (la misma que en servicio-usuarios):
+			    <argLine> son opciones que se pasan a Java al arrancar los tests:
+			      · -javaagent:<ruta al .jar de Mockito>
+			            → carga el agente de Mockito DESDE EL ARRANQUE, como recomienda
+			              la propia documentación de Mockito.
+			              La ruta se construye con dos propiedades que Maven ya conoce:
+			                ${settings.localRepository} → C:\Users\jcsan\.m2\repository
+			                ${mockito.version}         → la versión de Mockito que gestiona
+			                                             el padre de Spring Boot
+			      · -Xshare:off
+			            → desactiva una optimización de arranque de Java (CDS) que no es
+			              compatible con los agentes. Solo afecta a los tests.
+
+			    NOTA PARA MÁS ADELANTE: si añadimos JaCoCo (cobertura de tests), habrá que
+			    poner "@{argLine}" al principio de esta línea, porque JaCoCo también usa
+			    un agente y los dos deben convivir.
+			-->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<argLine>-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar -Xshare:off</argLine>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
