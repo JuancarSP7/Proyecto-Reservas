@@ -8,6 +8,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -75,6 +76,26 @@ public class ManejadorGlobalExcepciones {
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "El cuerpo de la petición no es un JSON válido");
         problema.setTitle("JSON mal formado");
+        return problema;
+    }
+
+    /**
+     * 400 Bad Request → un parámetro de la URL tiene un valor que no se puede convertir
+     * al tipo que espera el controller.
+     *
+     * Ejemplo: GET /api/actividades?tipo=NATACION
+     * El controller espera un TipoActividad (CLASE, USO_LIBRE o ALQUILER), y "NATACION"
+     * no es ninguno de ellos, así que Spring lanza MethodArgumentTypeMismatchException.
+     * También pasaría con un id que no es un número: /api/franjas/abc
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail manejarParametroNoValido(MethodArgumentTypeMismatchException ex) {
+        // ex.getName()  → el nombre del parámetro ("tipo")
+        // ex.getValue() → el valor que ha llegado ("NATACION")
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "El valor '" + ex.getValue() + "' no es válido para el parámetro '" + ex.getName() + "'");
+        problema.setTitle("Parámetro no válido");
         return problema;
     }
 
