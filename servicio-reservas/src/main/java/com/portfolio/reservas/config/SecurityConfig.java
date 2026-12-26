@@ -1,5 +1,6 @@
 package com.portfolio.reservas.config;
 
+import com.portfolio.reservas.security.ManejadorErroresSeguridad;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,7 +30,9 @@ import java.nio.charset.StandardCharsets;
  *   1. Que la firma es correcta (se calculó con la misma clave JWT_SECRETO).
  *   2. Que no han caducado (claim "exp").
  *   3. Que los ha emitido servicio-usuarios (claim "iss").
- * Y después leemos los roles que vienen dentro para decidir qué puede hacer cada uno.
+ * Después leemos los roles que vienen dentro para decidir qué puede hacer cada uno.
+ *   4. Si la seguridad rechaza una petición (401 o 403), se responde con un JSON
+ *      ProblemDetail, a través de ManejadorErroresSeguridad.
  *
  * Por eso esta clase es mucho más corta que la de servicio-usuarios: no hay
  * PasswordEncoder, ni AuthenticationManager, ni JwtEncoder.
@@ -59,9 +62,15 @@ public class SecurityConfig {
      * De momento solo hay reglas generales. Cuando creemos los endpoints de reservas,
      * monitores y administración, añadiremos aquí las reglas por rol
      * (hasRole("MONITOR"), hasRole("ADMIN")...).
+     *
+     * Parámetros (los inyecta Spring al arrancar):
+     *   http             → el "constructor" de la configuración de seguridad.
+     *   manejadorErrores → nuestra clase ManejadorErroresSeguridad (es un @Component),
+     *                      que convierte los 401 y 403 de la seguridad en JSON (ProblemDetail).
      */
     @Bean
-    public SecurityFilterChain cadenaDeFiltrosDeSeguridad(HttpSecurity http) throws Exception {
+    public SecurityFilterChain cadenaDeFiltrosDeSeguridad(HttpSecurity http,
+                                                          ManejadorErroresSeguridad manejadorErrores) throws Exception {
         http
                 // CSRF es una protección pensada para aplicaciones con sesión y cookies.
                 // Nuestra API usa tokens en la cabecera Authorization, así que no aplica.
@@ -85,10 +94,22 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
 
                 // Activa la validación de tokens JWT en la cabecera "Authorization: Bearer <token>".
-                // Usará el JwtDecoder de abajo para comprobar el token, y el conversor de
-                // roles para saber qué permisos tiene el usuario.
                 .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDeRoles())));
+                        // Usará el JwtDecoder de abajo para comprobar el token, y el conversor
+                        // de roles para saber qué permisos tiene el usuario.
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(conversorDeRoles()))
+
+                        // 401 → sin token, token falso, caducado o de otro emisor.
+                        // En lugar de responder con el cuerpo vacío (lo que hace Spring por
+                        // defecto), llama a nuestra clase, que reenvía el error a
+                        // ManejadorGlobalExcepciones para responder con un ProblemDetail.
+                        // Se configura aquí, dentro de oauth2ResourceServer, porque así se aplica
+                        // tanto cuando NO hay token como cuando el token NO es válido.
+                        .authenticationEntryPoint(manejadorErrores)
+
+                        // 403 → el token es válido, pero el usuario no tiene el rol necesario.
+                        // Mismo mecanismo.
+                        .accessDeniedHandler(manejadorErrores));
 
         return http.build();
     }
